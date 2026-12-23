@@ -1,6 +1,6 @@
 # XRay | Recover an outage
 
-*Step 1 proposal. Revisit after testing the first interface.*
+*Local build through Step 6.*
 
 ## Start with the support ticket
 
@@ -10,7 +10,7 @@ A customer says they paid. Riya needs to find the order, see which app missed th
 
 ## What Riya sees
 
-When healthy, show a searchable event list. During brief failures, show the next automatic retry. When retries run out, group unresolved failures by destination and send one email when the incident opens. Put the incident above the list. A fictional example shows the intended hierarchy.
+When healthy, show a searchable event list. During brief failures, show the next automatic retry. When retries run out, group unresolved failures by destination and show an incident above the log. Email is deferred until a verified sender is available. A fictional example shows the intended hierarchy.
 
 > **Orders needs attention** · 12 deliveries failed since 09:14  
 > 9 distinct order IDs · 2 deliveries without an order ID  
@@ -22,6 +22,6 @@ Queue only the displayed failures still eligible at click time. Skip anything al
 
 ## Scope and validation
 
-Use warm paper, ink text, aligned timestamps and restrained status colours. Keep recovery visible on a phone and support keyboard navigation. Include Orders and Analytics simulators with 200, 500 and four-second responses, plus single and 100-event sends. Defer visual routing, transformations and team management.
+The first preview showed a disconnected event log. I replaced it with a small routing diagram and a direct path to the simulator. On desktop, aligned receiver columns show where delivery diverged. On phones, both outcomes stay together under the event. Keep recovery visible on a phone and support keyboard navigation. Include Orders and Analytics simulators with 200, 500 and four-second responses, plus single and 100-event sends. Defer visual routing, transformations and team management.
 
 Send 100 events in ten seconds with Orders down. Reconcile every accepted ID. Verify automatic recovery after a brief outage and manual recovery after retries run out. Analytics should receive no extra attempts from recovery. Ask a first-time tester to find an order and recover the backlog in under a minute. Record friction and document actual design revisions here. Next, let stores specify their order ID field and measure the share of unmatched deliveries.

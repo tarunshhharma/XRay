@@ -10,7 +10,7 @@ async function choose(page: Page, name: string) {
   await expect(button).toHaveAttribute('aria-pressed', 'true')
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#simulator')
 })
 test('orders fails, analytics delivers, then orders retries with the same receipt', async ({
   page,

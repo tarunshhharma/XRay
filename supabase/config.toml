@@ -11,3 +11,7 @@ verify_jwt = false
 # Fictional demo receivers and their runtime controls.
 [functions.mock]
 verify_jwt = false
+
+# Public synthetic demo only. Do not deploy against real customer data.
+[functions.dashboard]
+verify_jwt = false

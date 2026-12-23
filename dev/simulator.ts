@@ -1,3 +1,4 @@
+import { dashboard } from '../supabase/functions/dashboard/handler.ts'
 import type { Plugin } from 'vite'
 import { PGlite } from '@electric-sql/pglite'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -24,7 +25,7 @@ export function simulator(): Plugin {
       const query = async (statement: string, values: string[] = []) =>
         (await db.query<Record<string, unknown>>(statement, values)).rows
       server.middlewares.use(async (req, res, next) => {
-        if (!/^\/(mock|ingest)\//.test(req.url ?? '')) return next()
+        if (!/^\/(dashboard|mock|ingest)\//.test(req.url ?? '')) return next()
         try {
           const request = new Request('http://localhost' + req.url, {
             method: req.method,
@@ -36,24 +37,26 @@ export function simulator(): Plugin {
                   duplex: 'half',
                 }),
           })
-          const response = req.url!.startsWith('/mock/')
-            ? await mock(request, query)
-            : await handle(
-                request,
-                async (input) =>
-                  (
-                    await db.query<Receipt>(
-                      'select * from relay.ingest($1,$2,$3,$4,$5)',
-                      [
-                        input.slug,
-                        input.body,
-                        JSON.stringify(input.headers),
-                        input.kind,
-                        input.order,
-                      ],
-                    )
-                  ).rows[0],
-              )
+          const response = req.url!.startsWith('/dashboard/')
+            ? await dashboard(request, query)
+            : req.url!.startsWith('/mock/')
+              ? await mock(request, query)
+              : await handle(
+                  request,
+                  async (input) =>
+                    (
+                      await db.query<Receipt>(
+                        'select * from relay.ingest($1,$2,$3,$4,$5)',
+                        [
+                          input.slug,
+                          input.body,
+                          JSON.stringify(input.headers),
+                          input.kind,
+                          input.order,
+                        ],
+                      )
+                    ).rows[0],
+                )
           res.writeHead(response.status, Object.fromEntries(response.headers))
           res.end(new Uint8Array(await response.arrayBuffer()))
         } catch {

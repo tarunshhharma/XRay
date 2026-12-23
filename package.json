@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "npm run build && deno check supabase/functions/ingest/index.ts supabase/functions/worker/index.ts supabase/functions/mock/index.ts tests/worker.integration.deno.ts && npm test",
+    "check": "npm run build && deno check supabase/functions/ingest/index.ts supabase/functions/worker/index.ts supabase/functions/mock/index.ts supabase/functions/dashboard/index.ts tests/worker.integration.deno.ts && npm test",
     "test:e2e": "playwright test"
   },
   "dependencies": {
