@@ -21,5 +21,5 @@ Core value: quiet when healthy, unmistakable when broken, zero dropped events, o
 
 ## Workflow Rules
 - Work in small, verifiable milestones. Do NOT generate the entire app in one shot.
-- After each milestone, run tests and wait for my review before committing.
+- After each milestone, run tests and commit the verified changes separately. Keep the real commit history. Wait for review before starting the next milestone.
 - Never hardcode secrets; keep all config in `.env.example`.
