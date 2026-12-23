@@ -3,3 +3,7 @@ project_id = "xray"
 # Webhook senders do not have Supabase sessions. Only enable for synthetic demo data.
 [functions.ingest]
 verify_jwt = false
+
+# Worker requests authenticate with a dedicated Vault secret.
+[functions.worker]
+verify_jwt = false

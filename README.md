@@ -1,6 +1,6 @@
 # XRay
 
-Webhook recovery for a small engineering team. The local preview, database and ingestion endpoint are implemented. Delivery and hosted deployment are pending.
+Webhook recovery for a small engineering team. The local preview, database and ingestion endpoint are implemented. The delivery worker is implemented. Hosted deployment and simulated receivers are pending.
 
 ## Local development
 
@@ -40,7 +40,19 @@ The demo endpoint accepts unsigned requests. Use fictional data only. Add provid
 
 ## Configuration
 
-See .env.example for planned server settings. SUPABASE_URL identifies the project and SUPABASE_SERVICE_ROLE_KEY is a server-only credential. DELIVERY_TIMEOUT_MS and CLAIM_TTL_SECONDS set worker deadlines. Never expose the key through a VITE_ variable.
+Set WORKER_SECRET to a long random value in the worker environment. SUPABASE_DB_URL and SUPABASE_URL are supplied by Supabase. Never put server credentials in a VITE_ variable. The worker uses a dedicated x-worker-secret header instead of a user JWT. Only trusted administrators should configure destination URLs.
+
+## Delivery worker
+
+Apply all migrations and deploy the worker Edge Function with the supplied config. Enable Cron, pg_net and Vault in Supabase. Save the full HTTPS function URL ending in /functions/v1/worker as xray_worker_url in Vault and the matching WORKER_SECRET value as xray_worker_secret. Run supabase/schedule.sql once after the receiver endpoints are deployed. The seeded mock endpoints are planned for Step 5.
+
+Every five seconds the scheduler recovers claims older than 30 seconds and requests one batch per ready destination. Each batch claims up to five jobs within the available slots. Requests time out after five seconds. Only 2xx succeeds. A failed mock delivery retries after 5, 10 and 20 seconds, then enters dead status. External destinations get nine exponentially spaced retries. The next scheduler tick can add delay. Receivers should deduplicate by X-Event-Id.
+
+The default suite uses PGlite and stubbed scheduler extensions. For the separate concurrency test use a disposable local PostgreSQL cluster with a postgres admin, loopback access and TEST_PG_PORT set. It creates roles if absent and a new test database per run. Discard the cluster afterwards.
+
+```sh
+npx deno run --allow-env --allow-read --allow-net=127.0.0.1 tests/worker.integration.deno.ts
+```
 
 ## Project records
 
