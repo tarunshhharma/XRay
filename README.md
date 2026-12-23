@@ -1,6 +1,6 @@
 # XRay
 
-Webhook recovery for a small engineering team. The local preview, database and ingestion endpoint are implemented. The delivery worker is implemented. Hosted deployment and simulated receivers are pending.
+Webhook recovery for a small engineering team. The simulator sends individual webhooks and bursts through transactional ingestion and two independent receivers. Hosted deployment is pending.
 
 ## Local development
 
@@ -12,7 +12,7 @@ npm run check
 npm run dev
 ```
 
-Open the URL printed by Vite. The preview and tests need no credentials. The check command runs TypeScript, a production build, Deno type checking and Vitest. The database tests run the migration and seed in disposable PGlite with simulated Supabase roles. The ingestion suite starts a temporary Deno HTTP server and connects through the Postgres wire protocol to PGlite. It verifies a 100-request burst locally. PGlite serializes database operations, so hosted capacity and parallel worker behavior still need separate tests.
+Open the URL printed by Vite. Follow [the manual walkthrough](MANUAL_TESTS.md) to test failures, recovery and the 100-event burst. The local simulator uses a disposable in-memory database. The preview and tests need no credentials. The check command runs TypeScript, a production build, Deno type checking and Vitest. The database tests run the migration and seed in disposable PGlite with simulated Supabase roles. The ingestion suite starts a temporary Deno HTTP server and connects through the Postgres wire protocol to PGlite. It verifies a 100-request burst locally. PGlite serializes database operations, so hosted capacity and parallel worker behavior still need separate tests.
 
 ## Database
 
@@ -44,7 +44,7 @@ Set WORKER_SECRET to a long random value in the worker environment. SUPABASE_DB_
 
 ## Delivery worker
 
-Apply all migrations and deploy the worker Edge Function with the supplied config. Enable Cron, pg_net and Vault in Supabase. Save the full HTTPS function URL ending in /functions/v1/worker as xray_worker_url in Vault and the matching WORKER_SECRET value as xray_worker_secret. Run supabase/schedule.sql once after the receiver endpoints are deployed. The seeded mock endpoints are planned for Step 5.
+Apply all migrations and deploy the worker Edge Function with the supplied config. Enable Cron, pg_net and Vault in Supabase. Save the full HTTPS function URL ending in /functions/v1/worker as xray_worker_url in Vault and the matching WORKER_SECRET value as xray_worker_secret. Run supabase/schedule.sql once after the receiver endpoints are deployed. Deploy the mock Edge Function with the provided config for the seeded receivers. The simulator uses same-origin /mock/* and /ingest/* paths. Hosted routing to the corresponding Supabase functions is pending. The demo controls are public and shared. Keep demo traffic separate from real integrations.
 
 Every five seconds the scheduler recovers claims older than 30 seconds and requests one batch per ready destination. Each batch claims up to five jobs within the available slots. Requests time out after five seconds. Only 2xx succeeds. A failed mock delivery retries after 5, 10 and 20 seconds, then enters dead status. External destinations get nine exponentially spaced retries. The next scheduler tick can add delay. Receivers should deduplicate by X-Event-Id.
 

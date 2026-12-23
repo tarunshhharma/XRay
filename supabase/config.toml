@@ -7,3 +7,7 @@ verify_jwt = false
 # Worker requests authenticate with a dedicated Vault secret.
 [functions.worker]
 verify_jwt = false
+
+# Fictional demo receivers and their runtime controls.
+[functions.mock]
+verify_jwt = false
