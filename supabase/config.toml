@@ -1,0 +1,5 @@
+project_id = "xray"
+
+# Webhook senders do not have Supabase sessions. Only enable for synthetic demo data.
+[functions.ingest]
+verify_jwt = false
