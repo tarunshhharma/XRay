@@ -10,3 +10,4 @@ test-results/
 *.log
 ai/sessions/*
 !ai/sessions/.gitkeep
+.vercel/

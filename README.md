@@ -1,6 +1,6 @@
 # XRay
 
-Webhook recovery for a small engineering team. The simulator sends individual webhooks and bursts through transactional ingestion and two independent receivers. Hosted deployment is pending.
+Webhook recovery for a small engineering team. The simulator sends individual webhooks and bursts through transactional ingestion and two independent receivers. Supabase hosts the relay. Vercel serves the static interface and forwards the three public API routes in vercel.json.
 
 ## Local development
 
@@ -40,11 +40,11 @@ The demo endpoint accepts unsigned requests. Use fictional data only. Add provid
 
 ## Configuration
 
-Set WORKER_SECRET to a long random value in the worker environment. SUPABASE_DB_URL and SUPABASE_URL are supplied by Supabase. Never put server credentials in a VITE_ variable. The worker uses a dedicated x-worker-secret header instead of a user JWT. Only trusted administrators should configure destination URLs.
+For standalone tests set WORKER_SECRET to a long random value. Leave it unset on Supabase so the worker verifies requests through Vault. SUPABASE_DB_URL and SUPABASE_URL are supplied by Supabase. Never put server credentials in a VITE_ variable. The worker uses a dedicated x-worker-secret header instead of a user JWT. Only trusted administrators should configure destination URLs.
 
 ## Delivery worker
 
-Apply all migrations and deploy the worker Edge Function with the supplied config. Enable Cron, pg_net and Vault in Supabase. Save the full HTTPS function URL ending in /functions/v1/worker as xray_worker_url in Vault and the matching WORKER_SECRET value as xray_worker_secret. Run supabase/schedule.sql once after the receiver endpoints are deployed. Deploy the mock and dashboard Edge Functions with the provided config for the seeded receivers. The simulator uses same-origin /dashboard/*, /mock/* and /ingest/* paths. Hosted routing to the corresponding Supabase functions is pending. The demo controls, event details and replay API are public and shared. Use fictional data only. Alerts appear in the event log. Email is not configured. Keep demo traffic separate from real integrations.
+Apply all migrations and deploy the worker Edge Function with the supplied config. For a new deployment replace the Supabase hostname in both vercel.json and supabase/bootstrap.sql with your own project hostname before running any SQL. Run supabase/bootstrap.sql to enable Cron, pg_net and Vault and generate the private worker credential. Run supabase/schedule.sql once after the receiver endpoints are deployed. Deploy the mock and dashboard Edge Functions with the provided config for the seeded receivers. The simulator uses same-origin /dashboard/*, /mock/* and /ingest/* paths. The worker has no frontend route. The demo controls, event details and replay API are public and shared. Use fictional data only. Alerts appear in the event log. Email is not configured. Keep demo traffic separate from real integrations.
 
 Every five seconds the scheduler recovers claims older than 30 seconds and requests one batch per ready destination. Each batch claims up to five jobs within the available slots. Requests time out after five seconds. Only 2xx succeeds. A failed mock delivery retries after 5, 10 and 20 seconds, then enters dead status. External destinations get nine exponentially spaced retries. The next scheduler tick can add delay. Receivers should deduplicate by X-Event-Id.
 

@@ -4,7 +4,7 @@ import { deliver, type Job } from './delivery.ts'
 const url = Deno.env.get('SUPABASE_DB_URL')
 const secret = Deno.env.get('WORKER_SECRET')
 const base = Deno.env.get('SUPABASE_URL')
-if (!url || !base || !secret) throw new Error('Worker configuration missing')
+if (!url || !base) throw new Error('Worker configuration missing')
 const sql = postgres(url, {
   prepare: false,
   max: 2,
@@ -19,8 +19,18 @@ async function dispatch(job: Job) {
 
 export async function worker(request: Request) {
   if (request.method !== 'POST') return new Response(null, { status: 405 })
-  if (request.headers.get('x-worker-secret') !== secret)
+  const supplied = request.headers.get('x-worker-secret')
+  if (!supplied || supplied.length > 256)
     return new Response(null, { status: 401 })
+  // Hosted deployments share one secret in Vault with pg_cron. Only the
+  // comparison result leaves the database. Local tests use an environment key.
+  const valid = secret
+    ? secret === supplied
+    : (
+        await sql`select exists (select 1 from vault.decrypted_secrets
+      where name='xray_worker_secret' and decrypted_secret=${supplied}) as valid`
+      )[0].valid
+  if (!valid) return new Response(null, { status: 401 })
   const target = (await request.json().catch(() => null))?.destination_id
   if (
     typeof target !== 'string' ||
