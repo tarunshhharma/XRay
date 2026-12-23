@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+coverage/
+playwright-report/
+test-results/
+*.log
+ai/sessions/*
+!ai/sessions/.gitkeep

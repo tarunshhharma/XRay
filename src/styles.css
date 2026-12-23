@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
+}
+
+@layer base {
+  * {
+    border-color: #e4e4e7;
+  }
+  body {
+    background: #faf9f7;
+    color: #111827;
+  }
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
