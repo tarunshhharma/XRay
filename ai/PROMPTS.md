@@ -1,6 +1,6 @@
 # Working with Codex on XRay
 
-These notes were drafted with Codex from the [session export](sessions/xray.jsonl). The quotes preserve the original wording. The export contains the visible questions, prompts, progress updates and replies in order, from the first request through submission preparation. It omits machine-generated environment records, tool internals and screenshots. Account names, local paths and sign-in information are redacted.
+These notes were drafted with Codex from the [session export](sessions/xray.jsonl). The quotes preserve the original wording. The export contains the visible questions, prompts, progress updates and replies in order, from the first request through the live canary tests. It omits machine-generated environment records, tool internals and screenshots. Account names, local paths and sign-in information are redacted.
 
 ## The prompt that shaped the architecture
 
@@ -35,6 +35,12 @@ Codex proposed a persistent Railway worker on a paid plan. The zero-dollar const
 The rules gave failures the strongest visual weight and specified how to inspect a row from a keyboard. That gave us concrete checks for the desktop log and phone layout. The original disconnected preview became an empty state with a routing diagram and a way to send a sample.
 
 The coding tool was Codex (session model label `gpt-6.3-astra`), with one agent and no delegated implementation. The GitHub and Supabase connections published changes and inspected hosted state. Plugin management, computer use, Vercel CLI and Supabase guidance helped with setup and verification. The test tools included Vitest, PGlite, PostgreSQL 17, Deno and Playwright with Chrome. Playwright and FFmpeg captured and captioned the live demo.
+
+## Gating a bulk retry
+
+> Add a gated pre-replay canary to the incident banner when a destination has more than 1 dead delivery ("Verify 1, then retry N"): send a single immediate attempt for the oldest failed delivery, auto-queue the remaining N-1 only on 2xx, and abort immediately with the inline status/error if it fails without retrying or touching healthy destinations. Follow AGENTS.md design and transactional invariants, add unit and Playwright tests (including failure-abort and success-drain cases), update PRODUCT.md/MANUAL_TESTS.md, verify everything passes, and commit and push the milestone.
+
+A healthy status page cannot tell Riya whether the payment handler is working. The live test showed why the first delivery matters. An HTTP 500 left the other two untouched, and a later HTTP 200 released them only after the receiver responded. Analytics received each payment once.
 
 ## Paxel
 
