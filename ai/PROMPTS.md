@@ -38,7 +38,7 @@ The coding tool was Codex (session model label `gpt-6.3-astra`), with one agent 
 
 ## Paxel
 
-[Read the XRay report](paxel-report.pdf). Pages 1 and 2 contain the project report. Page 3 contains Paxel’s answer to a follow-up about the five dimensions. It gives qualitative evidence for each dimension. Paxel did not publish numeric scores or a model mix. The Codex session recorded one model, listed above.
+[Read the XRay report](paxel-report.pdf). Pages 1 and 2 contain the project report. Page 3 contains Paxel’s answer to a follow-up about the five dimensions. It gives qualitative evidence for each dimension. Paxel did not publish numeric scores, model mix or a planning percentage. The Codex session recorded one model, listed above.
 
 I disagree with Paxel calling “begin with step 2” my most cryptic prompt. We had already agreed on a numbered plan. In that conversation, the step number told the agent exactly which work to start.
 
@@ -46,4 +46,8 @@ I disagree with Paxel calling “begin with step 2” my most cryptic prompt. We
 
 Codex opened in a separate desktop workspace. For this upload, a redacted copy of the session was associated with XRay’s Git remote and paired with a clean checkout at `6a8b112`. Paxel confirmed one repository and one session covering steps 1–8, with 18 user messages. The copy preserved timestamps, model and token counts. It excluded private tool traces, screenshots, credentials and environment details.
 
-Paxel read the nine commits but its separate code-quality check returned `empty_repo`. It scored one of two work streams and skipped the other for lack of evidence. The report reflects what Paxel could observe in that input.
+### Code analysis
+
+Report #2 covers the same nine commits as the first upload. Git initially rejected the read-only Docker checkout because its owner differed from the container user. The rerun trusted only the verified `/repo` mount inside the container and accounted for Windows line endings. Git confirmed a clean diff before analysis. Paxel scanned 56 tracked files across 14 code-quality dimensions, including 29 TypeScript and TSX files. It scored one of two work streams and skipped the other for lack of evidence.
+
+Paxel labels four test files as Jest on page 3. The [test scripts](../package.json) use Vitest for those four files and Playwright for three browser test files. The [worker tests](../tests/worker.test.ts) cover retry limits, stale claims and late completions.
