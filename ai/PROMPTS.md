@@ -38,4 +38,12 @@ The coding tool was Codex (session model label `gpt-6.3-astra`), with one agent 
 
 ## Paxel
 
-This submission uses the assignment’s raw-session option. The Codex session began in a separate desktop workspace before the first prompt selected XRay as the working directory. A project-only report could not be verified from that session location. The session was not uploaded to Paxel or its analysis providers. There is no report finding to dispute.
+[Read the XRay report](paxel-report.pdf). Pages 1 and 2 contain the project report. Page 3 contains Paxel’s answer to a follow-up about the five dimensions. It gives qualitative evidence for each dimension. Paxel did not publish numeric scores or a model mix. The Codex session recorded one model, listed above.
+
+I disagree with Paxel calling “begin with step 2” my most cryptic prompt. We had already agreed on a numbered plan. In that conversation, the step number told the agent exactly which work to start.
+
+### Scope and limitations
+
+Codex opened in a separate desktop workspace. For this upload, a redacted copy of the session was associated with XRay’s Git remote and paired with a clean checkout at `6a8b112`. Paxel confirmed one repository and one session covering steps 1–8, with 18 user messages. The copy preserved timestamps, model and token counts. It excluded private tool traces, screenshots, credentials and environment details.
+
+Paxel read the nine commits but its separate code-quality check returned `empty_repo`. It scored one of two work streams and skipped the other for lack of evidence. The report reflects what Paxel could observe in that input.
