@@ -27,38 +27,98 @@
   }
 }
 
-/* The radiograph sits below the ink. Only the film and row fills are translucent. */
 .film {
-  --ink: #f0faff;
-  --secondary: #bed2de;
-  --edge: #b4d8ee40;
-  --plate: #071622;
-  --panel: #0a1c2cd9;
+  --ink: #eef9ff;
+  --secondary: #b4c9d5;
+  --edge: #afdbf534;
+  --plate: #0a1722;
+  --panel: #16283799;
+  --gutter: clamp(22px, 4vw, 54px);
   min-height: 100vh;
+  background: #e5ebed;
+  padding: 0 clamp(12px, 3vw, 54px) 32px;
+}
+.film .bar {
+  border: 0;
+}
+.film .bar > div {
+  padding-inline: 0;
+  height: 78px;
+}
+.film .bar .brand {
+  font-size: 26px;
+  letter-spacing: -0.07em;
+}
+.film .bar a[aria-current] {
+  border-color: transparent;
+  font-weight: 700;
+}
+.film .appearance {
+  background: transparent;
+  border-color: #abb8c1;
+  border-radius: 24px;
+}
+.film main {
+  position: relative;
   isolation: isolate;
-  background: #040e17;
+  padding: 0 var(--gutter) 40px;
+  min-height: calc(100vh - 110px);
+  background: linear-gradient(115deg, #122938, #07131f 50%, #0d202e);
   color: var(--ink);
   color-scheme: dark;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px #0f2232,
+    inset 0 0 0 8px #091620,
+    inset 0 0 0 9px #b3e2ff36;
 }
-.film::before {
+.film main::before {
   content: '';
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 9px 9px auto;
+  height: 177px;
   z-index: -1;
+  background:
+    url('/exposure.svg') right center / auto 100% no-repeat,
+    radial-gradient(ellipse 38% 115% at 76% 50%, #397a9959, transparent),
+    repeating-linear-gradient(90deg, #a9dfff0a 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(#a9dfff0a 0 1px, transparent 1px 36px);
+  mask-image: linear-gradient(black 68%, transparent);
+}
+.film main::after {
+  content: '';
+  position: absolute;
+  inset: 16px 18px auto;
+  height: 7px;
+  background:
+    repeating-linear-gradient(90deg, #c7e7f785 0 1px, transparent 1px 50px),
+    repeating-linear-gradient(90deg, #c7e7f74a 0 1px, transparent 1px 10px)
+      top/100% 3px no-repeat;
   pointer-events: none;
-  background: #539bc2 url('/radiograph.jpg') center top /
-    clamp(76vh, 100%, 125vh) auto no-repeat;
-  background-blend-mode: multiply;
-  opacity: 0.55;
-  mask-image:
-    linear-gradient(black 55%, transparent),
-    linear-gradient(90deg, transparent, black 14% 86%, transparent);
-  mask-size:
-    100% clamp(76vh, 100vw, 100vh),
-    clamp(76vh, 100%, 125vh) 100%;
-  mask-position: center top;
-  mask-repeat: no-repeat;
-  mask-composite: intersect;
+}
+.film .heading {
+  margin: 0;
+  height: 175px;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 13px;
+}
+.film main h1 {
+  font: 530 clamp(42px, 5.2vw, 68px)/1 var(--font-sans);
+  letter-spacing: -0.064em;
+  margin: 0;
+}
+.film .simulator h1 {
+  padding-top: 54px;
+}
+.film .simulator > p:first-of-type {
+  max-width: 52%;
+  font-size: 14px;
+}
+.film .sync {
+  font-size: 12px;
 }
 .film .dashboard {
   --line: var(--edge);
@@ -66,14 +126,9 @@
   --quiet: var(--secondary);
   --red: #ffa5ae;
 }
-.film .bar {
-  background: #05111bca;
-  border-color: var(--edge);
-}
-.film .bar a,
+
 .film
   :is(
-    .bar span,
     .sync,
     .sync code,
     footer,
@@ -89,17 +144,15 @@
   ) {
   color: var(--secondary);
 }
-.film .bar :is(.brand, a:hover, [aria-current]),
+
 .film :is(.search input, .first h2, .inspect summary) {
   color: var(--ink);
 }
-.film .bar [aria-current] {
-  border-bottom-color: currentColor;
-}
-.film :is(h1, .columns, .bar span, .sync) {
+
+.film :is(.columns, .sync) {
   font-family: var(--font-mono);
 }
-.film :is(.bar span, .columns) {
+.film .columns {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -116,7 +169,7 @@
   :is(
     .search,
     select,
-    button:not(.entry, .retry, .primary, .switch button),
+    button:not(.appearance, .entry, .retry, .primary, .switch button),
     kbd,
     .diagram div
   ) {
@@ -149,19 +202,22 @@
   background: #020912bb;
 }
 .film .incident {
-  background: #450f1cee;
-  color: #ffced4;
+  background: linear-gradient(95deg, #98293e47, #63253635);
+  color: #ffabb6;
   border-block-color: #fa8d9a70;
 }
-.film .incident :is(p, summary) {
-  color: #ffced4;
+.film .incident :is(p:not(.probe-error), summary) {
+  color: #e4dbe2;
 }
 .film .retry {
-  background: #b32641;
+  background: #ffadb7;
+  color: #300c15;
+  font-weight: 650;
+  border-radius: 3px;
   border-color: #ec778b;
 }
 .film .retry:hover {
-  background: #981c35;
+  background: #ffd2d9;
 }
 .film .switch button[aria-pressed='true'] {
   background: #143047;
@@ -185,15 +241,80 @@
 .film .primary:hover:not(:disabled) {
   background: #bcdfee;
 }
-.film :is(button, select):hover:not(:disabled) {
+.film main :is(button, select):hover:not(:disabled) {
   border-color: #cef1ff;
 }
-.film :focus-visible,
+.film main :focus-visible,
 .film .search:focus-within {
   outline-color: #bbeaff;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .film::before {
+  .film main::before {
     display: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .film main::before {
+    background-position:
+      right -100px center,
+      center,
+      center,
+      center;
+    mask-image: linear-gradient(90deg, transparent 32%, black 65%);
+  }
+  .film .simulator h1 {
+    font-size: 38px;
+  }
+}
+@media (max-width: 680px) {
+  .film {
+    padding: 0;
+    --gutter: 18px;
+  }
+  .film .bar > div {
+    height: 62px;
+    padding-inline: 12px;
+    gap: 12px;
+  }
+  .film .bar .brand {
+    font-size: 20px;
+  }
+  .film main {
+    border-radius: 0;
+    box-shadow: none;
+    min-height: calc(100vh - 62px);
+  }
+  .film main::before {
+    inset: 0 0 auto;
+    height: 134px;
+    background-position:
+      right -12px center,
+      center,
+      center,
+      center;
+    background-size:
+      56% 100%,
+      auto,
+      auto,
+      auto;
+    mask-image: linear-gradient(90deg, transparent 43%, black 74%);
+  }
+  .film .heading {
+    height: 135px;
+  }
+  .film main h1 {
+    font-size: 36px;
+  }
+  .film .simulator h1 {
+    padding-top: 44px;
+    font-size: 30px;
+  }
+  .film .simulator > p:first-of-type {
+    max-width: none;
+    margin-top: 28px;
+  }
+  .film main::after {
+    inset: 10px 12px auto;
   }
 }

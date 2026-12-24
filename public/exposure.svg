@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" fill="none">
+  <defs>
+    <linearGradient id="density">
+      <stop stop-color="#73bada" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#81d7ff" stop-opacity=".55"/>
+      <stop offset=".51" stop-color="#e2fbff"/>
+      <stop offset=".76" stop-color="#9fe4ff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#73bada" stop-opacity="0"/>
+    </linearGradient>
+    <g id="slice" stroke="url(#density)">
+      <path d="M0 9 C220 9 232 28 360 110 S518 211 720 211" stroke-width="1.2"/>
+      <path d="M0 19 C209 19 264 86 360 110 S507 201 720 201" stroke-width=".65"/>
+    </g>
+    <g id="bundle">
+      <use href="#slice"/>
+      <use href="#slice" transform="translate(0 4)"/>
+      <use href="#slice" transform="translate(0 8)"/>
+      <use href="#slice" transform="translate(0 12)"/>
+      <use href="#slice" transform="translate(0 16)"/>
+      <use href="#slice" transform="translate(0 20)"/>
+    </g>
+    <g id="ray">
+      <path d="M0 -18 C220 -18 254 62 360 92 S500 184 720 184 V242 C495 242 460 152 360 128 S220 36 0 36Z" fill="url(#density)" opacity=".18"/>
+      <use href="#bundle" transform="translate(0 -28)" opacity=".48"/>
+      <use href="#bundle" transform="translate(0 -5)" opacity=".8"/>
+      <use href="#bundle" transform="translate(0 18)" opacity=".36"/>
+      <use href="#bundle" transform="rotate(14 360 110) translate(0 -10)" opacity=".48"/>
+      <use href="#bundle" transform="rotate(9 360 110) translate(0 -10)" opacity=".28"/>
+      <use href="#bundle" transform="rotate(-6 360 110) translate(0 -10)" opacity=".32"/>
+    </g>
+  </defs>
+  <use href="#ray"/>
+  <use href="#ray" transform="translate(0 220) scale(1 -1)"/>
+  <path stroke="#dcf6ff" opacity=".65" d="M262 45h16m-8-8v16m172-8h16m-8-8v16M262 175h16m-8-8v16m172-8h16m-8-8v16"/>
+</svg>
