@@ -124,6 +124,50 @@ try {
     timeout.latency_ms,
     'ms',
   )
+  // Exercise the dashboard and worker against the same real destination lock.
+  await sql`truncate relay.events cascade`
+  await sql`select relay.ingest('stripe','fixture','{}',null,null) from generate_series(1,3)`
+  await run('Analytics')
+  await sql`update relay.deliveries set status='dead',next_attempt_at=null,failures_since_replay=4
+    where status='pending'`
+  const { dashboard } =
+    await import('../supabase/functions/dashboard/handler.ts')
+  const selection =
+    await sql`select id,updated_at::text as version from relay.deliveries where status='dead' order by updated_at,id`
+  const verify = async () =>
+    (
+      await dashboard(
+        new Request('http://localhost/dashboard/replay', {
+          method: 'POST',
+          body: JSON.stringify(selection),
+        }),
+        async (statement, values = []) => await sql.unsafe(statement, values),
+        'http://127.0.0.1:' + server.addr.port,
+      )
+    ).json()
+  mode = 'healthy'
+  const before = seen.length
+  await sql.begin(async (tx) => {
+    await tx`select id from relay.destinations where name='Orders' for update`
+    assert.deepEqual(await verify(), [])
+  })
+  assert.equal(seen.length, before)
+  const responses = await Promise.all([verify(), verify()])
+  assert.deepEqual(responses.map((r) => r.length).sort(), [0, 3])
+  assert.equal(seen.length, before + 1)
+  assert.equal(
+    (await sql`select * from relay.attempts where canary`)[0].delivery_id,
+    selection[0].id,
+  )
+  assert.deepEqual(await (await run('Orders')).json(), { claimed: 2 })
+  assert.equal(
+    (await sql`select * from relay.deliveries where status='delivered'`).length,
+    6,
+  )
+  assert.equal((await sql`select * from relay.attempts`).length, 6)
+  console.log(
+    'PASS concurrent canary, single winner, gated drain and receiver isolation',
+  )
 } finally {
   await server.shutdown()
   await sql.end()

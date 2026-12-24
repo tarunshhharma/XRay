@@ -35,11 +35,15 @@ function Incident({
   replay,
   search,
   busy,
+  verifying,
+  failure,
 }: {
   items: Failure[]
   replay: Replay
   search: (id: string) => void
   busy: boolean
+  verifying: boolean
+  failure?: string
 }) {
   const ids = new Map<string, number>()
   let unknown = 0
@@ -63,6 +67,17 @@ function Incident({
             </code>
             .
           </p>
+          {items.length > 1 && (
+            <p>
+              We’ll send the oldest failure first. Only a 2xx response releases
+              the rest.
+            </p>
+          )}
+          {failure && (
+            <p className="probe-error" role="alert">
+              {failure}
+            </p>
+          )}
           <details>
             <summary>
               {ids.size} distinct order {ids.size === 1 ? 'ID' : 'IDs'}
@@ -86,7 +101,11 @@ function Incident({
       </div>
       <button className="retry" disabled={busy} onClick={() => replay(items)}>
         <RotateCcw size={15} />
-        Retry {items.length} to {first.name}
+        {verifying
+          ? 'Verifying oldest…'
+          : items.length > 1
+            ? 'Verify 1, then retry ' + (items.length - 1)
+            : 'Retry 1 to ' + first.name}
       </button>
     </section>
   )
@@ -215,6 +234,11 @@ export function Dashboard() {
     [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(''),
     [batch, setBatch] = useState<Batch>()
+  const [probe, setProbe] = useState<{
+    name: string
+    snapshot?: Failure[]
+    error?: string
+  }>()
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const params = new URLSearchParams({
@@ -234,6 +258,9 @@ export function Dashboard() {
     if (!failures.has(item.name)) failures.set(item.name, [])
     failures.get(item.name)!.push(item)
   }
+  // Polling temporarily removes the in-flight delivery from the dead list.
+  // Keep this action's original count and order IDs until verification finishes.
+  if (probe?.snapshot) failures.set(probe.name, probe.snapshot)
   const destinations = Array.from(
     new Set(events.flatMap((e) => e.routes.map((r) => r.name))),
   )
@@ -253,13 +280,36 @@ export function Dashboard() {
   const replay: Replay = async (targets) => {
     if (busy || error || !targets.length) return
     setBusy(true)
+    setBatch(undefined)
     setMessage('')
+    const name = targets[0].name
+    const bulk = targets.length > 1
+    setProbe(bulk ? { name, snapshot: failures.get(name) } : undefined)
     try {
-      const items = await api<{ id: string }[]>(
+      const items = await api<{ id: string }[] | { error: string }>(
         '/dashboard/replay',
         'POST',
         targets.map(({ id, version }) => ({ id, version })),
       )
+      if (!Array.isArray(items)) {
+        setProbe({
+          name,
+          error:
+            'Verification failed · ' +
+            items.error +
+            '. No other deliveries queued.',
+        })
+        return
+      }
+      if (bulk && !items.length) {
+        setProbe({
+          name,
+          error:
+            'Verification stopped. The incident changed or all slots are busy. Check the latest deliveries.',
+        })
+        return
+      }
+      setProbe(undefined)
       setBatch({ items, skipped: targets.length - items.length })
       setMessage(
         items.length
@@ -267,6 +317,14 @@ export function Dashboard() {
           : 'Already handled. Nothing was sent again.',
       )
     } catch {
+      if (bulk) {
+        setProbe({
+          name,
+          error:
+            'Could not confirm verification. Check the attempt history before trying again.',
+        })
+        return
+      }
       setMessage(
         'Could not confirm replay. Check the delivery status before retrying.',
       )
@@ -339,6 +397,8 @@ export function Dashboard() {
         <Incident
           key={name}
           items={items}
+          verifying={busy && probe?.name === name}
+          failure={probe?.name === name ? probe.error : undefined}
           busy={busy || error}
           replay={replay}
           search={(id) => reset(id)}

@@ -12,6 +12,7 @@ export type Status = keyof typeof states
 export type Target = { id: string; version: string; name: string }
 export type Failure = Target & { updated_at: string; order_id: string | null }
 type Attempt = {
+  canary: boolean
   id: string
   endpoint: string
   started_at: string

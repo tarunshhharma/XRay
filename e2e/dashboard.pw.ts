@@ -1,3 +1,4 @@
+import type { Detail, Log } from '../src/log'
 import { test, expect } from '@playwright/test'
 test('event log, keyboard, impact, single and bulk recovery after exhaustion', async ({
   page,
@@ -15,7 +16,7 @@ test('event log, keyboard, impact, single and bulk recovery after exhaustion', a
   await page.goto('/')
   await expect(page.getByText('Waiting for the first event')).toBeVisible()
   await configure('down')
-  const ids = []
+  const ids: string[] = []
   for (const order_id of ['ORD-A', 'ORD-A', 'ORD-B', null]) {
     const r = await request.post('/ingest/stripe', {
       data: { type: 'payment_intent.succeeded', order_id },
@@ -45,31 +46,84 @@ test('event log, keyboard, impact, single and bulk recovery after exhaustion', a
   await search.fill('ORD-A')
   await expect(page.locator('.entry')).toHaveCount(2)
   await page.getByRole('button', { name: 'Clear' }).click()
-  await expect(page.getByText('Retry 4 to Orders')).toBeVisible({
+  await expect(page.getByText('Verify 1, then retry 3')).toBeVisible({
     timeout: 55000,
   })
   await page.getByText(/2 distinct order IDs/).click()
   await expect(page.getByText('ORD-A × 2')).toBeVisible()
   await page.getByText('ORD-A × 2').click()
   await expect(page.locator('.entry')).toHaveCount(2)
+  const history = async (): Promise<Detail[]> =>
+    Promise.all(
+      ids.map(async (id) =>
+        (await request.get('/dashboard/events/' + id)).json(),
+      ),
+    )
+  const failures = async () =>
+    ((await (await request.get('/dashboard/events')).json()) as Log).failures
+  const oldest = (await failures())[0].id
+  await test.step('500 aborts after one immediate attempt and leaves the rest dead', async () => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.getByRole('button', { name: 'Verify 1, then retry 3' }).click()
+    await expect(page.locator('.incident [role=alert]')).toContainText(
+      'HTTP 500. No other deliveries queued.',
+    )
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true)
+    for (const { routes, id } of await history()) {
+      const [orders, analytics] = routes
+      expect(orders.status).toBe('dead')
+      expect(orders.attempts).toHaveLength(orders.id === oldest ? 5 : 4)
+      if (orders.id === oldest) {
+        expect(orders.attempts[0]).toMatchObject({
+          canary: true,
+          http_status: 500,
+        })
+        expect(JSON.parse(orders.attempts[0].response_excerpt!).event_id).toBe(
+          id,
+        )
+      }
+      expect(analytics.attempts).toHaveLength(1)
+    }
+  })
   await configure('healthy')
   await page.locator('.entry').first().focus()
   await page.keyboard.press('r')
-  await expect(page.getByText('Retry 3 to Orders')).toBeVisible()
+  await expect(page.getByText('Verify 1, then retry 2')).toBeVisible()
   await expect(page.getByText(/1 of 1 delivered/)).toBeVisible()
-  await page.getByRole('button', { name: 'Retry 3 to Orders' }).click()
-  await expect(page.getByText(/3 of 3 delivered/)).toBeVisible({
-    timeout: 10000,
+  await test.step('only the probe runs until 2xx, then the two remaining deliveries drain', async () => {
+    const next = (await failures())[0].id
+    await configure('slow')
+    await page.getByRole('button', { name: 'Verify 1, then retry 2' }).click()
+    await expect(
+      page.getByRole('button', { name: 'Verifying oldest…' }),
+    ).toBeDisabled()
+    await expect
+      .poll(async () =>
+        (await history())
+          .filter((e) => e.routes[0].status === 'processing')
+          .map((e) => e.routes[0].id),
+      )
+      .toEqual([next])
+    expect(await failures()).toHaveLength(2)
+    await expect(page.getByText(/3 of 3 delivered/)).toBeVisible({
+      timeout: 15000,
+    })
+    await expect(page.locator('.incident')).toHaveCount(0)
+    await configure('healthy')
+    for (const { routes } of await history()) {
+      const [orders, analytics] = routes
+      expect(orders.attempts).toHaveLength(orders.id === oldest ? 6 : 5)
+      expect(orders.attempts[0]).toMatchObject({
+        canary: orders.id === next,
+        http_status: 200,
+      })
+      expect(analytics.attempts).toHaveLength(1)
+    }
   })
-  await expect(page.locator('.incident')).toHaveCount(0)
-  for (const id of ids) {
-    const { routes } = await (
-      await request.get('/dashboard/events/' + id)
-    ).json()
-    expect(
-      routes.map((r: { attempts: unknown[] }) => r.attempts.length),
-    ).toEqual([5, 1])
-  }
 })
 test('mobile shows long values and bounded payload preview without overflow', async ({
   page,

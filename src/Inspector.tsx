@@ -191,6 +191,7 @@ export function Inspector({
                   <details key={a.id}>
                     <summary>
                       <span>#{route.attempts.length - i}</span>{' '}
+                      {a.canary && 'Verification · '}
                       {date(a.started_at)} {time(a.started_at)} ·{' '}
                       {a.http_status
                         ? 'HTTP ' + a.http_status

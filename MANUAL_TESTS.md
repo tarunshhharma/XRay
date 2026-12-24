@@ -24,15 +24,17 @@ For the automated version run `npm run check` and `npm run test:e2e`. The latter
 
 1. Set Orders to Down and Analytics to Healthy. Send three individual Stripe samples. Wait about 40 seconds for the last sample to exhaust its retries.
 2. Open Event log. Expand the order count in the incident banner and select an order ID. Inspect the matching row, expand an HTTP 500 attempt, compare the successful Analytics response, and inspect the original payload.
-3. Switch Orders to Healthy in Simulator. Return to Event log. Focus a failed row with J and press R. Verify that the banner drops from three failures to two. Retry both remaining failures from the banner. Confirm both recover and Analytics has one attempt on each event.
-4. Send a burst and use the page controls at the bottom of the list. Search by ID or event type and filter by source and delivery status. A status filter matches any receiver. The banner covers all exhausted deliveries for that receiver regardless of filters, up to 1,000 at once.
-5. Test keyboard navigation with / for search, J and K for movement, Enter for inspection and Escape to close. R retries a single exhausted destination. When more than one has failed, choose the destination in the inspector.
+3. Leave Orders down. With three failures, click **Verify 1, then retry 2**. Expect **HTTP 500** inside the banner. Only the oldest failed delivery gains a fifth attempt, marked Verification. Check its response for the original event ID. Wait at least 10 seconds. All three should still need attention, with no further attempts.
+4. Set Orders to Slow. Return to the log and click **Verify 1, then retry 2** again. During the four-second wait the button is disabled. Only the oldest current failure should be sending. After HTTP 200, the remaining two queue automatically. Expect **3 of 3 delivered** and no incident. Analytics must still have exactly one attempt per event.
+5. Repeat with two failures at a phone width of 375 px. Check that **Verify 1, then retry 1** fits and the error wraps. Restore Orders to Healthy. Focus a failed row with J and press R for a single retry. The last failure should show **Retry 1 to Orders** and recover directly without a verification step.
+6. Send a burst and use the page controls at the bottom of the list. Search by ID or event type and filter by source and delivery status. A status filter matches any receiver. The banner covers all exhausted deliveries for that receiver regardless of filters, up to 1,000 at once.
+7. Test keyboard navigation with / for search, J and K for movement, Enter for inspection and Escape to close. R retries a single exhausted destination. When more than one has failed, choose the destination in the inspector.
 
 ## Scope
 
 The local loop runs the same claim, finish and recovery SQL as the worker and makes real HTTP requests to the two mock paths. It does not test Supabase scheduling, Vault, Vercel routing or hosted throughput. For concurrent Postgres lock tests, follow the separate integration instructions in README.md.
 
-## Hosted verification, 23 December 2026
+## Hosted verification, 23 December 2026 (before the canary change)
 
 The deployed suite ran against https://xray-henna.vercel.app in fresh Chrome contexts. The first pass exposed double encoding of array parameters by the PostgreSQL driver. The affected queries now bind serialized JSON as text before casting to jsonb. Database regression tests use the same driver.
 

@@ -38,7 +38,14 @@ export function simulator(): Plugin {
                 }),
           })
           const response = req.url!.startsWith('/dashboard/')
-            ? await dashboard(request, query)
+            ? await dashboard(
+                request,
+                query,
+                'http://' +
+                  (req.socket.localAddress === '::1' ? '[::1]' : '127.0.0.1') +
+                  ':' +
+                  req.socket.localPort,
+              )
             : req.url!.startsWith('/mock/')
               ? await mock(request, query)
               : await handle(

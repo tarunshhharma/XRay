@@ -1,3 +1,5 @@
+import { deliver, type Job } from '../worker/delivery.ts'
+
 // The adapter supplies serialized JSON. Bind as text first so postgres.js
 // does not serialize the already encoded array a second time.
 type Query = (
@@ -28,7 +30,7 @@ select (select count(*)::int from matching) as total,
      left join lateral (select http_status,error_kind from relay.attempts where delivery_id=d.id
        order by started_at desc limit 1) a on true where d.event_id=page.id) as routes
    from page) entry) as events,
- (select coalesce(json_agg(i order by i.updated_at),'[]') from (
+ (select coalesce(json_agg(i order by i.updated_at,i.id),'[]') from (
    select d.id,d.updated_at,d.updated_at::text as version,t.name,e.order_id
    from relay.deliveries d join relay.destinations t on d.destination_id=t.id
    join relay.events e on e.id=d.event_id where d.status='dead'
@@ -52,7 +54,7 @@ from jsonb_to_recordset($1::text::jsonb) as selected(id uuid,version timestamptz
 where d.id=selected.id and d.status='dead' and d.updated_at=selected.version
 returning d.id`
 
-export async function dashboard(req: Request, query: Query) {
+export async function dashboard(req: Request, query: Query, mockBase: string) {
   const url = new URL(req.url)
   const path = url.pathname.replace(/^\/functions\/v1/, '')
   const get = (key: string) => url.searchParams.get(key) ?? ''
@@ -119,7 +121,23 @@ export async function dashboard(req: Request, query: Query) {
       )
     )
       return reply({ error: 'Invalid version' }, 400)
-    return reply(await query(replay, [JSON.stringify(rows)]))
+    const selection = JSON.stringify(rows)
+    if (rows.length === 1) return reply(await query(replay, [selection]))
+
+    // The DB selects the endpoint and original bytes. Never forward client URLs.
+    const [job] = await query(
+      'select * from relay.claim_canary($1::text::jsonb)',
+      [selection],
+    )
+    if (!job) return reply([])
+    const result = await deliver(job as Job, mockBase)
+    const accepted = await query(
+      'select * from relay.finish_canary($1,$2::text::jsonb,$3::text::jsonb)',
+      [String(job.token), JSON.stringify(result), selection],
+    )
+    if (result.code === null || result.code < 200 || result.code > 299)
+      return reply({ error: result.failure ?? 'HTTP ' + result.code })
+    return reply(accepted)
   }
   return reply({ error: 'Unknown dashboard route' }, 404)
 }

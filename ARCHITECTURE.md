@@ -27,7 +27,7 @@ The ingest function calls Postgres directly. A failed fan-out rolls back the eve
 
 ## Crashes and duplicates
 
-The claim and attempt start commit together before HTTP. If a worker dies, the next scheduler pass after 30 seconds marks the attempt abandoned and requeues its delivery. A fresh token prevents an old worker from overwriting the new attempt.
+The claim and attempt start commit together before HTTP. If a worker dies, the next scheduler pass after 30 seconds marks the attempt abandoned and requeues an ordinary delivery. An abandoned verification returns to Needs action. A fresh token prevents an old worker from overwriting the new attempt.
 
 Delivery is **at least once**. A receiver can commit an order just before the worker loses the response. Store the stable `X-Event-Id` under a unique constraint in the same transaction as the business update. Return success on duplicates. A fresh inbound POST gets a fresh ID, so also deduplicate by provider ID when a sender can resubmit the original event.
 
@@ -35,7 +35,7 @@ Delivery is **at least once**. A receiver can commit an order just before the wo
 
 Each ready destination gets a separate worker invocation. A destination row lock serializes slot allocation. Workers use `FOR UPDATE SKIP LOCKED`, claim up to five available slots and release locks before sending. Each call has a five-second deadline. Mocks retry after 5, 10 and 20 seconds. External routes get nine retries. Scheduling and backlog add delay.
 
-Replay compares delivery ID, exhausted state and failure timestamp. It resets the retry budget and preserves history. Already successful, active or superseded deliveries are skipped.
+Single replay resets the retry budget and preserves history. For a batch, the dashboard function checks the destination, failed IDs and timestamps. It claims one slot under the worker’s destination lock and sends the oldest failure outside the transaction. Only a current 2xx completion can record success and queue the remaining unchanged failures in one commit. A failed probe stays dead. A late response cannot release the batch.
 
 ## Limits at 100× traffic
 

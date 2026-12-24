@@ -8,7 +8,7 @@ A customer paid and has no order. Riya has two jobs. Find that payment, then wor
 
 [Hookdeck](https://hookdeck.com/docs/events) already provides attempt history and bulk retries. Its distinction between retrying deliveries and [replaying requests](https://hookdeck.com/docs/requests) is useful when routing rules change. For this three-person team, I wanted the ordinary recovery decision to fit inside a single button.
 
-**Retry 12 to Orders** names both the scope and the destination. XRay checks that each displayed failure is still current when Riya clicks. If a teammate already fixed one, it gets skipped. Analytics keeps its successful delivery. The incident stays visible even if a search narrows the log to one payment.
+A server can be back online while its payment handler still fails. With 12 exhausted deliveries to Orders, **Verify 1, then retry 11** sends the oldest one immediately. This is a real payment event with its original ID. Only a 2xx response queues the other 11. A failure shows the HTTP status or error in the banner and stops there. Riya can investigate without another burst hitting a broken handler. Analytics keeps its successful receipts. Searching for one order leaves the incident scope unchanged.
 
 ## The extra feature I chose
 

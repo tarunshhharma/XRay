@@ -135,6 +135,11 @@ footer {
 .incident p {
   color: #6e3e46;
 }
+.incident .probe-error {
+  color: var(--red);
+  font-weight: 600;
+  margin-top: 10px;
+}
 .incident details {
   margin-top: 8px;
 }
