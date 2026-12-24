@@ -50,10 +50,8 @@ I disagree with Paxel calling “begin with step 2” my most cryptic prompt. We
 
 ### Scope and limitations
 
-Codex opened in a separate desktop workspace. For this upload, a redacted copy of the session was associated with XRay’s Git remote and paired with a clean checkout at `6a8b112`. Paxel confirmed one repository and one session covering steps 1–8, with 18 user messages. The copy preserved timestamps, model and token counts. It excluded private tool traces, screenshots, credentials and environment details.
+Codex opened in a separate desktop workspace. I associated a redacted copy of the conversation with XRay’s Git remote and paired it with a clean checkout at `1560c39`. Report #3 covers one project and one session through the canary deployment, with 27 user messages and 124 assistant messages. The input preserved timestamps, model and token counts. It excluded tool traces, screenshots, credentials, private links and environment details. The cutoff excludes preparation of this report and the updated demo.
 
 ### Code analysis
 
-Report #2 covers the same nine commits as the first upload. Git initially rejected the read-only Docker checkout because its owner differed from the container user. The rerun trusted only the verified `/repo` mount inside the container and accounted for Windows line endings. Git confirmed a clean diff before analysis. Paxel scanned 56 tracked files across 14 code-quality dimensions, including 29 TypeScript and TSX files. It scored one of two work streams and skipped the other for lack of evidence.
-
-Paxel labels four test files as Jest on page 3. The [test scripts](../package.json) use Vitest for those four files and Playwright for three browser test files. The [worker tests](../tests/worker.test.ts) cover retry limits, stale claims and late completions.
+Paxel’s run log recorded 58 files across 14 code-quality dimensions, including 29 TypeScript and TSX files. The 56-file count on page 3 refers to the earlier run before the canary. Paxel scored one of three work streams and skipped two for lack of evidence. Its narrative on page 2 describes both outcomes of the canary.
