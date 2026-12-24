@@ -4,7 +4,7 @@ Webhook recovery for a small engineering team. The simulator sends individual we
 
 ## Public demo
 
-[Open XRay](https://xray-henna.vercel.app) · [Watch the 76-second demo](https://xray-henna.vercel.app/demo.mp4) · [Product decisions](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [AI notes](ai/PROMPTS.md)
+[Open XRay](https://xray-henna.vercel.app) · [Watch the 83-second demo](https://xray-henna.vercel.app/demo.mp4) · [Product decisions](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [AI notes](ai/PROMPTS.md)
 
 No login is needed. Use fictional data only. Anyone with the URL can view payloads and change receiver modes. The mock settings are shared, so coordinate outage tests with other testers.
 
@@ -13,6 +13,16 @@ No login is needed. Use fictional data only. Anyone with the URL can view payloa
 1. In **Simulator**, set Orders to Down, leave Analytics healthy and send one Stripe event.
 2. Open **Event log** and select the event. Analytics returns 200 while Orders retries. Restore Orders now to watch automatic recovery, or wait about 45–60 seconds to exhaust all four attempts.
 3. Once the incident appears, switch Orders to Healthy, return to the log and retry the failed delivery. Expand the attempt history to verify that Analytics received the event only once.
+
+### Verify one payment before replaying the backlog
+
+With three exhausted deliveries to Orders, choose **Verify 1, then retry 2**. If Orders still returns 500, the banner shows the error and both remaining deliveries stay put. Restore Orders to Healthy and verify again. A 2xx response queues the other two automatically. Analytics keeps its original receipts.
+
+[![XRay recovers three missed payments after a failed verification and a successful retry](public/demo.gif)](https://xray-henna.vercel.app/demo.mp4)
+
+[Watch the captioned MP4](public/demo.mp4) · [Open the looping GIF](public/demo.gif)
+
+The recording uses the local simulator with fictional payments. The wait for automatic retries is shortened.
 
 ## Known limits
 
