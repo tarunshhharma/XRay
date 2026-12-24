@@ -1,3 +1,5 @@
+// The adapter supplies serialized JSON. Bind as text first so postgres.js
+// does not serialize the already encoded array a second time.
 type Query = (
   statement: string,
   values?: string[],
@@ -53,7 +55,7 @@ export async function mock(request: Request, query: Query) {
         select http_status,latency_ms,count(*) over () as attempts from relay.attempts
         where delivery_id=d.id order by started_at desc limit 1
       ) a on true
-      where d.event_id in (select jsonb_array_elements_text($1::jsonb)::uuid)
+      where d.event_id in (select jsonb_array_elements_text($1::text::jsonb)::uuid)
         and t.mock_mode is not null
       group by t.name,d.status order by t.name desc,d.status`,
         [JSON.stringify(ids)],

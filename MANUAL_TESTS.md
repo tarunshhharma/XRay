@@ -31,3 +31,13 @@ For the automated version run `npm run check` and `npm run test:e2e`. The latter
 ## Scope
 
 The local loop runs the same claim, finish and recovery SQL as the worker and makes real HTTP requests to the two mock paths. It does not test Supabase scheduling, Vault, Vercel routing or hosted throughput. For concurrent Postgres lock tests, follow the separate integration instructions in README.md.
+
+## Hosted verification, 23 December 2026
+
+The deployed suite ran against https://xray-henna.vercel.app in fresh Chrome contexts. The first pass exposed double encoding of array parameters by the PostgreSQL driver. The affected queries now bind serialized JSON as text before casting to jsonb. Database regression tests use the same driver.
+
+After the fix, both deployed scenarios passed. The short outage recovered automatically. The slow receiver took 4,031 ms. Three events exhausted retries at Orders, then recovered through one individual retry and one bulk replay. Each kept its original event ID and Analytics received each only once. A repeated replay request queued nothing.
+
+The second 100-event burst returned 100 unique receipts in 906 ms. After the browser closed, the hosted worker delivered all 200 copies, with one attempt each. Across both test passes and the initial smoke check, the database contained 211 events and 422 successful deliveries. No attempts remained open. These are sample measurements, not a throughput guarantee.
+
+The worker returned 401 without its private header. Invalid filters and replay selections returned 400, an unknown source returned 404, unsupported ingestion methods returned 405 and a payload exceeding 1 MiB returned 413. A separate hosted database transaction simulated a 31-second stale claim, verified that the replacement claim won and rolled back its test fixtures.

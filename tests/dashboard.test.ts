@@ -1,3 +1,6 @@
+import postgres from 'postgres'
+import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
+import { mock } from '../supabase/functions/mock/handler'
 import { PGlite } from '@electric-sql/pglite'
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test, beforeAll, afterAll } from 'vitest'
@@ -5,6 +8,8 @@ import { dashboard } from '../supabase/functions/dashboard/handler'
 import type { Log, Detail } from '../src/log'
 
 const db = new PGlite()
+const socket = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0 })
+let sql: ReturnType<typeof postgres>
 beforeAll(async () => {
   await db.exec('create role anon;create role authenticated;')
   for (const file of readdirSync('supabase/migrations')
@@ -13,8 +18,15 @@ beforeAll(async () => {
     await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'))
   }
   await db.exec(readFileSync('supabase/seed.sql', 'utf8'))
+  await socket.start()
+  sql = postgres(
+    'postgres://postgres@' + socket.getServerConn() + '/postgres',
+    { max: 1, prepare: false },
+  )
 }, 30000)
 afterAll(async () => {
+  await sql.end()
+  await socket.stop()
   await db.close()
 })
 
@@ -24,8 +36,7 @@ function request(path: string, body?: unknown) {
       'http://localhost/dashboard/' + path,
       body ? { method: 'POST', body: JSON.stringify(body) } : {},
     ),
-    async (sql, values) =>
-      (await db.query<Record<string, unknown>>(sql, values)).rows,
+    async (statement, values = []) => await sql.unsafe(statement, values),
   )
 }
 
@@ -81,4 +92,19 @@ test('invalid selections, paths and page inputs cannot issue replay commands', a
   expect((await request('replay')).status).toBe(404)
   expect((await request('events?page=-1')).status).toBe(400)
   expect((await request('events/invalid')).status).toBe(400)
+})
+
+test('postgres.js binds the results list as an array, not a JSON string', async () => {
+  const [receipt] =
+    await sql`select * from relay.ingest('shopify','{}','{}','orders/updated','ORD-mock')`
+  const res = await mock(
+    new Request('http://localhost/mock/results', {
+      method: 'POST',
+      body: JSON.stringify([receipt.event_id]),
+    }),
+    async (statement, values = []) => await sql.unsafe(statement, values),
+  )
+  expect((await res.json()).map((r: { total: number }) => r.total)).toEqual([
+    1, 1,
+  ])
 })

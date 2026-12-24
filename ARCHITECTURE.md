@@ -1,6 +1,6 @@
 # XRay architecture | $0 deployment plan
 
-Proposed for the take-home. No paid services or expiring trial credits.
+Deployed for the take-home on Vercel Hobby and Supabase Free in Mumbai. No paid services or expiring trial credits.
 
 - [Vercel Hobby](https://vercel.com/docs/plans/hobby) serves the React/Vite interface and routes API paths to Supabase. No Vercel scheduled jobs.
 - [Supabase Free](https://supabase.com/pricing) hosts Postgres, Cron and TypeScript Edge Functions for ingestion, delivery and the two simulated receivers.

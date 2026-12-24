@@ -107,7 +107,7 @@ test('public demo, retries, slow response, replay and mobile inspection', async 
     await page.setViewportSize({ width: 375, height: 812 })
     await page.locator('.entry').first().click()
     await expect(
-      page.getByText(tag + '-a', { exact: true }).first(),
+      page.getByRole('dialog').getByText(tag + '-a', { exact: true }),
     ).toBeVisible()
     expect(
       await page

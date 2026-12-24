@@ -1,3 +1,5 @@
+// The adapter supplies serialized JSON. Bind as text first so postgres.js
+// does not serialize the already encoded array a second time.
 type Query = (
   sql: string,
   values?: string[],
@@ -46,7 +48,7 @@ from relay.events e join relay.sources s on s.id=e.source_id where e.id=$1`
 const replay = `
 update relay.deliveries d set status='retrying',next_attempt_at=now(),
   failures_since_replay=0,updated_at=clock_timestamp()
-from jsonb_to_recordset($1::jsonb) as selected(id uuid,version timestamptz)
+from jsonb_to_recordset($1::text::jsonb) as selected(id uuid,version timestamptz)
 where d.id=selected.id and d.status='dead' and d.updated_at=selected.version
 returning d.id`
 
@@ -105,7 +107,7 @@ export async function dashboard(req: Request, query: Query) {
     if (path === '/dashboard/progress')
       return reply(
         await query(
-          'select id,status from relay.deliveries where id in (select id from jsonb_to_recordset($1::jsonb) as selected(id uuid))',
+          'select id,status from relay.deliveries where id in (select id from jsonb_to_recordset($1::text::jsonb) as selected(id uuid))',
           [JSON.stringify(rows)],
         ),
       )

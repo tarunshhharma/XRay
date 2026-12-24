@@ -2,6 +2,23 @@
 
 Webhook recovery for a small engineering team. The simulator sends individual webhooks and bursts through transactional ingestion and two independent receivers. Supabase hosts the relay. Vercel serves the static interface and forwards the three public API routes in vercel.json.
 
+## Public demo
+
+[Open XRay](https://xray-henna.vercel.app) in a private browser window. No login is needed. Use fictional data only. Anyone with the URL can view payloads and change receiver modes. The mock settings are shared, so coordinate outage tests with other testers.
+
+## Deployment verification
+
+Use a separate, idle demo project with both receivers healthy. Set the target explicitly. This test changes the demo receiver modes, restores them in a finally block and leaves synthetic events in the log.
+
+```powershell
+$env:XRAY_TEST_URL = 'https://xray-henna.vercel.app'
+npm run test:deployed
+```
+
+Allow about four minutes. The test checks individual receipts, a four-second receiver, automatic recovery, exhausted retries, single and bulk replay, stable headers, phone layout and a 100-event burst. It closes the dashboard before checking that both queues drained. Acceptance is timed separately from downstream delivery. The hosted worker takes up to five jobs per receiver every five seconds, so a 100-event burst takes about 100 seconds to deliver under normal conditions.
+
+The site is a Vercel Hobby CLI deployment. The repository does not continuously deploy on push. Deploy changes to the four Supabase functions separately. Only use the public JWT settings with synthetic demo data. The free Supabase project can pause after a week of inactivity. Check that the public demo remains available throughout the evaluation.
+
 ## Local development
 
 Use Node.js 24 and npm. Run these commands from the project root.
