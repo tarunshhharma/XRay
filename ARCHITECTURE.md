@@ -1,23 +1,44 @@
-# XRay architecture | $0 deployment plan
+# XRay · From acceptance to recovery
 
-Deployed for the take-home on Vercel Hobby and Supabase Free in Mumbai. No paid services or expiring trial credits.
+```text
+POST /ingest/:slug → Vercel rewrite → Supabase ingest function
+                                           │
+                               one Postgres transaction
+                               ├─ store original bytes
+                               └─ queue one delivery per route
+                                           │
+                                      commit → 202
 
-- [Vercel Hobby](https://vercel.com/docs/plans/hobby) serves the React/Vite interface and routes API paths to Supabase. No Vercel scheduled jobs.
-- [Supabase Free](https://supabase.com/pricing) hosts Postgres, Cron and TypeScript Edge Functions for ingestion, delivery and the two simulated receivers.
-- [Supabase Cron](https://supabase.com/docs/guides/cron/quickstart) checks Postgres every five seconds. Recover stale claims and invoke the private worker only when work is due. Keep cron history bounded. The dashboard can be closed.
-- [Edge Functions](https://supabase.com/docs/guides/functions/limits) have a 150-second free worker lifetime. Process bounded batches and store progress in Postgres. Never depend on an in-memory timer for recovery.
+Supabase Cron (5 s) → reclaim expired jobs → find ready destinations
+                                             ├─ Orders worker    → HTTP
+                                             └─ Analytics worker → HTTP
+                                                     │
+                                  finish attempt and update delivery
+                                  ├─ 2xx → delivered
+                                  ├─ retry due → back to queue
+                                  └─ exhausted → incident → manual retry
+```
 
-## Event path
+## What is durable
 
-    POST /ingest/:source_slug -> Postgres transaction -> commit -> 202
-                                   | raw event
-                                   | one delivery per destination
-    Cron -> worker -> claim due rows -> HTTP -> record attempts
-                             | Orders      (5 in flight)
-                             | Analytics   (5 in flight)
+Sources and destinations are joined by routes. An event stores the source, raw bytes, allowed headers, receipt time and searchable metadata. A unique event/destination pair identifies a delivery. Its state, due time, failure count and claim token drive the queue. Each attempt records its own endpoint, times, HTTP status or error, latency when known and up to 4 KiB of response text. Incidents are grouped from exhausted deliveries.
 
-Lock destination rows when allocating slots across concurrent workers. Claim due deliveries with FOR UPDATE SKIP LOCKED. Record attempt starts before sending. Enforce a five-second HTTP deadline. Reclaim processing rows older than 30 seconds and fence late results with a claim token. A crash after receipt can cause duplicates. Receivers should deduplicate by stable X-Event-Id in the same transaction as their business change.
+The ingest function calls Postgres directly. A failed fan-out rolls back the event. A source without enabled routes gets 503. No downstream HTTP call is on the acceptance path.
 
-## Deployment checks
+## Crashes and duplicates
 
-Free projects can pause after a week of inactivity. Verify availability during the 14-day evaluation, including a mid-period end-to-end test. Monitor the 500 MB database allowance, function quotas and egress. Test the 100-event burst and recovery with the dashboard closed before submission. Use the in-app incident banner by default. External email needs a verified free sending option.
+The claim and attempt start commit together before HTTP. If a worker dies, the next scheduler pass after 30 seconds marks the attempt abandoned and requeues its delivery. A fresh token prevents an old worker from overwriting the new attempt.
+
+Delivery is **at least once**. A receiver can commit an order just before the worker loses the response. Store the stable `X-Event-Id` under a unique constraint in the same transaction as the business update. Return success on duplicates. A fresh inbound POST gets a fresh ID, so also deduplicate by provider ID when a sender can resubmit the original event.
+
+## Isolation and replay
+
+Each ready destination gets a separate worker invocation. A destination row lock serializes slot allocation. Workers use `FOR UPDATE SKIP LOCKED`, claim up to five available slots and release locks before sending. Each call has a five-second deadline. Mocks retry after 5, 10 and 20 seconds. External routes get nine retries. Scheduling and backlog add delay.
+
+Replay compares delivery ID, exhausted state and failure timestamp. It resets the retry budget and preserves history. Already successful, active or superseded deliveries are skipped.
+
+## Limits at 100× traffic
+
+[Vercel](https://vercel.com/docs/rewrites) forwards requests. [Supabase Cron](https://supabase.com/docs/guides/cron/quickstart) runs independently of browser activity. Five jobs per five-second tick limits sustained throughput to roughly one delivery per second per destination. At ten incoming events per second, each receiver can already accumulate nine queued jobs per second. The live 100-event test measured burst acceptance separately from draining the queue.
+
+At 100× I would track oldest queued age, let workers refill available slots as requests finish, and scale independent consumers within destination limits. Then partition attempt history, move large bodies to object storage and establish retention limits before the [free database allowance](https://supabase.com/pricing) fills.

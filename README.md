@@ -4,7 +4,19 @@ Webhook recovery for a small engineering team. The simulator sends individual we
 
 ## Public demo
 
-[Open XRay](https://xray-henna.vercel.app) in a private browser window. No login is needed. Use fictional data only. Anyone with the URL can view payloads and change receiver modes. The mock settings are shared, so coordinate outage tests with other testers.
+[Open XRay](https://xray-henna.vercel.app) · [Watch the 76-second demo](https://xray-henna.vercel.app/demo.mp4) · [Product decisions](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [AI notes](ai/PROMPTS.md)
+
+No login is needed. Use fictional data only. Anyone with the URL can view payloads and change receiver modes. The mock settings are shared, so coordinate outage tests with other testers.
+
+### Reproduce the outage
+
+1. In **Simulator**, set Orders to Down, leave Analytics healthy and send one Stripe event.
+2. Open **Event log** and select the event. Analytics returns 200 while Orders retries. Restore Orders now to watch automatic recovery, or wait about 45–60 seconds to exhaust all four attempts.
+3. Once the incident appears, switch Orders to Healthy, return to the log and retry the failed delivery. Expand the attempt history to verify that Analytics received the event only once.
+
+## Known limits
+
+Only events that reach XRay can be recovered. HTTP success does not prove fulfilment. The demo does not validate provider signatures or apply per-sender rate limits. Do not send real payments, customer information or secrets. A new inbound POST creates a new event ID. Use provider IDs to deduplicate upstream retries. In-app alerts require an open dashboard. The log shows 25 events per page and the incident view handles the oldest 1,000 failures at a time. Orders and Analytics are the two preconfigured receivers.
 
 ## Deployment verification
 
@@ -73,4 +85,4 @@ npx deno run --allow-env --allow-read --allow-net=127.0.0.1 tests/worker.integra
 
 ## Project records
 
-See PRODUCT.md and ARCHITECTURE.md for the proposed workflow and hosting limits. Raw exports in ai/sessions are ignored until reviewed for secrets and personal data. Explicitly stage only sanitized copies for submission.
+See [the AI notes](ai/PROMPTS.md) and [redacted session export](ai/sessions/xray.jsonl). New raw files are ignored by default to keep unreviewed exports out of Git.

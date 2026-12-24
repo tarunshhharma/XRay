@@ -1,27 +1,25 @@
-# XRay | Recover an outage
+# XRay · The morning after an outage
 
-*Local build through Step 6.*
+A customer paid and has no order. Riya has two jobs. Find that payment, then work out who else might be waiting. The most important action is to recover the missed deliveries without repeating work that already succeeded.
 
-## Start with the support ticket
+## Why recovery starts with the receiving app
 
-A customer says they paid. Riya needs to find the order, see which app missed the payment event and recover the rest of the backlog. A successful HTTP response confirms receipt only. XRay cannot verify fulfilment or account for events that never reached it.
+[Stripe](https://docs.stripe.com/webhooks) retries live deliveries for up to three days. [GitHub](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks) leaves redelivery to the developer. During one store outage Riya may have to inspect multiple logs, learn different retry policies and decide whether someone else has already intervened.
 
-[Stripe](https://docs.stripe.com/webhooks) retries live deliveries for up to three days. [GitHub](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks) leaves redelivery to developers. Checking each provider means reconstructing one outage several times. [Hookdeck](https://hookdeck.com/docs/events) offers attempt history, custom fields and bulk retries. Its distinction between retrying deliveries and [replaying requests](https://hookdeck.com/docs/requests) helps with complex routing. During an outage, Riya should have one obvious action with a clear scope.
+[Hookdeck](https://hookdeck.com/docs/events) already provides attempt history and bulk retries. Its distinction between retrying deliveries and [replaying requests](https://hookdeck.com/docs/requests) is useful when routing rules change. For this three-person team, I wanted the ordinary recovery decision to fit inside a single button.
 
-## What Riya sees
+**Retry 12 to Orders** names both the scope and the destination. XRay checks that each displayed failure is still current when Riya clicks. If a teammate already fixed one, it gets skipped. Analytics keeps its successful delivery. The incident stays visible even if a search narrows the log to one payment.
 
-When healthy, show a searchable event list. During brief failures, show the next automatic retry. When retries run out, group unresolved failures by destination and show an incident above the log. Email is deferred until a verified sender is available. A fictional example shows the intended hierarchy.
+## The extra feature I chose
 
-> **Orders needs attention** · 12 deliveries failed since 09:14  
-> 9 distinct order IDs · 2 deliveries without an order ID  
-> Analytics received all 12. **Retry 12 failed deliveries to Orders**
+Three failed deliveries might refer to one order. The incident expands into distinct order IDs with counts. Select one and the log matches that exact ID. Missing identifiers are counted separately. This gives Riya a starting point for support without claiming to know how many customers were affected. A 200 confirms receipt. Only the store can confirm fulfilment.
 
-Queue only the displayed failures still eligible at click time. Skip anything already delivered or in progress. Show how many succeeded and what remains. Open an event to inspect the original payload, destinations and each attempt's time, status, latency and response.
+I chose that over a traffic chart, AI-generated diagnosis and a visual routing editor. None would tell Riya which order to look up next. I also deferred email alerts. The demo flags exhausted retries inside the app, so someone still needs to open it.
 
-**The extra feature is an order impact list.** Ten deliveries can concern one order. Group explicit order IDs from supported sample fields within the store and make each ID searchable. Keep unmatched deliveries visible. Never infer a customer count. This helps Riya answer the support ticket directly. A traffic chart or AI error summary would still leave her searching through payloads.
+## What changed during the build
 
-## Scope and validation
+The first AI preview stopped at “Event storage is disconnected.” The finished empty state shows the route to both receivers and opens the simulator. A first pass at the simulator grouped results by test run. The main log now puts both outcomes on the same row, or in the same block on a phone. Muted green, amber and crimson distinguish receipt, retry and intervention. The largest red action appears only after automatic recovery stops.
 
-The first preview showed a disconnected event log. I replaced it with a small routing diagram and a direct path to the simulator. On desktop, aligned receiver columns show where delivery diverged. On phones, both outcomes stay together under the event. Keep recovery visible on a phone and support keyboard navigation. Include Orders and Analytics simulators with 200, 500 and four-second responses, plus single and 100-event sends. Defer visual routing, transformations and team management.
+## What I would measure next
 
-Send 100 events in ten seconds with Orders down. Reconcile every accepted ID. Verify automatic recovery after a brief outage and manual recovery after retries run out. Analytics should receive no extra attempts from recovery. Ask a first-time tester to find an order and recover the backlog in under a minute. Record friction and document actual design revisions here. Next, let stores specify their order ID field and measure the share of unmatched deliveries.
+Give a first-time user an order ID and a mixed outage. Can they find the payment and recover the backlog in under a minute, with zero extra deliveries to Analytics? That usability test is still open. Next I would add one notification per incident and measure the time from exhausted retries to first action, alongside the number of duplicate alerts.
