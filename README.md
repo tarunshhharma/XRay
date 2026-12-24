@@ -4,7 +4,9 @@ Webhook recovery for a small engineering team. The simulator sends individual we
 
 ## Public demo
 
-[Open XRay](https://xray-henna.vercel.app) · [Watch the 83-second demo](https://xray-henna.vercel.app/demo.mp4) · [Product decisions](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [AI notes](ai/PROMPTS.md)
+[Open XRay](https://xray-henna.vercel.app) · [Watch the 84-second demo](https://xray-henna.vercel.app/demo.mp4) · [Product decisions](PRODUCT.md) · [Architecture](ARCHITECTURE.md) · [AI notes](ai/PROMPTS.md)
+
+XRay opens in the film view. Choose **Original** in the top bar (the layers icon on phones) for the paper view. The browser remembers your choice.
 
 No login is needed. Use fictional data only. Anyone with the URL can view payloads and change receiver modes. The mock settings are shared, so coordinate outage tests with other testers.
 
