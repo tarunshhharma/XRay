@@ -1,0 +1,199 @@
+.appearance {
+  padding: 7px 11px;
+  gap: 7px;
+  font-size: 13px;
+}
+.appearance b {
+  font-weight: 550;
+}
+@media (max-width: 840px) {
+  .appearance {
+    margin-left: auto;
+  }
+}
+@media (max-width: 540px) {
+  .appearance b {
+    display: none;
+  }
+  .appearance {
+    padding: 8px;
+    margin-left: 0;
+  }
+}
+@media (max-width: 370px) {
+  .bar > div {
+    gap: 10px;
+    padding-inline: 10px;
+  }
+}
+
+/* The radiograph sits below the ink. Only the film and row fills are translucent. */
+.film {
+  --ink: #f0faff;
+  --secondary: #bed2de;
+  --edge: #b4d8ee40;
+  --plate: #071622;
+  --panel: #0a1c2cd9;
+  min-height: 100vh;
+  isolation: isolate;
+  background: #040e17;
+  color: var(--ink);
+  color-scheme: dark;
+}
+.film::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #539bc2 url('/radiograph.jpg') center top /
+    clamp(76vh, 100%, 125vh) auto no-repeat;
+  background-blend-mode: multiply;
+  opacity: 0.55;
+  mask-image:
+    linear-gradient(black 55%, transparent),
+    linear-gradient(90deg, transparent, black 14% 86%, transparent);
+  mask-size:
+    100% clamp(76vh, 100vw, 100vh),
+    clamp(76vh, 100%, 125vh) 100%;
+  mask-position: center top;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
+.film .dashboard {
+  --line: var(--edge);
+  --paper: var(--plate);
+  --quiet: var(--secondary);
+  --red: #ffa5ae;
+}
+.film .bar {
+  background: #05111bca;
+  border-color: var(--edge);
+}
+.film .bar a,
+.film
+  :is(
+    .bar span,
+    .sync,
+    .sync code,
+    footer,
+    p,
+    summary,
+    .empty,
+    .actions span,
+    .switch button,
+    .columns,
+    .entry > svg,
+    .fork,
+    .diagram
+  ) {
+  color: var(--secondary);
+}
+.film .bar :is(.brand, a:hover, [aria-current]),
+.film :is(.search input, .first h2, .inspect summary) {
+  color: var(--ink);
+}
+.film .bar [aria-current] {
+  border-bottom-color: currentColor;
+}
+.film :is(h1, .columns, .bar span, .sync) {
+  font-family: var(--font-mono);
+}
+.film :is(.bar span, .columns) {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.film :is(.ledger, .setup, .summary, .result, .title) {
+  border-color: var(--edge);
+}
+.film :is(.ledger, .setup, .results) {
+  background: #05121e55;
+}
+.film :is(.columns, .switch, pre) {
+  background: #06101bd9;
+}
+.film
+  :is(
+    .search,
+    select,
+    button:not(.entry, .retry, .primary, .switch button),
+    kbd,
+    .diagram div
+  ) {
+  color: var(--ink);
+  background: var(--panel);
+  border-color: #88b3cf80;
+  border-radius: 3px;
+}
+.film option {
+  background: var(--plate);
+}
+.film input::placeholder {
+  color: #adc4d2;
+}
+.film .entry {
+  background: #05132138;
+}
+.film button.entry:is(:hover, :focus-visible) {
+  background: #17354aec;
+  box-shadow: inset 3px 0 #d7f5ff;
+}
+.film .first {
+  background: none;
+}
+.film .dashboard dialog {
+  color: var(--ink);
+  background: #071622fa;
+}
+.film .dashboard dialog::backdrop {
+  background: #020912bb;
+}
+.film .incident {
+  background: #450f1cee;
+  color: #ffced4;
+  border-block-color: #fa8d9a70;
+}
+.film .incident :is(p, summary) {
+  color: #ffced4;
+}
+.film .retry {
+  background: #b32641;
+  border-color: #ec778b;
+}
+.film .retry:hover {
+  background: #981c35;
+}
+.film .switch button[aria-pressed='true'] {
+  background: #143047;
+  border-color: #6894aa;
+}
+.film :is(.sync svg, .delivered, button.healthy[aria-pressed='true']) {
+  color: #7cf2c2;
+}
+.film :is(.dead, [role='alert'], button.down[aria-pressed='true']) {
+  color: #ffa5ae;
+}
+.film :is(.retrying, button.slow[aria-pressed='true']) {
+  color: #ffd28a;
+}
+.film .primary,
+.film .diagram > div:nth-of-type(2) {
+  background: #e0f5ff;
+  color: #051522;
+  border-color: transparent;
+}
+.film .primary:hover:not(:disabled) {
+  background: #bcdfee;
+}
+.film :is(button, select):hover:not(:disabled) {
+  border-color: #cef1ff;
+}
+.film :focus-visible,
+.film .search:focus-within {
+  outline-color: #bbeaff;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .film::before {
+    display: none;
+  }
+}
